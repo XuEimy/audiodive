@@ -7,6 +7,7 @@ if ! grep -q 'DONE' fetch.log; then
   echo "[$(date '+%H:%M:%S')] fetch did not finish: not building" >> build.log
   exit 1
 fi
-# nice: the Mac stays usable while it builds.
-caffeinate -i nice -n 10 ./build.sh > build.log 2>&1 || exit 1
+# Not niced: on Apple silicon a niced build mostly runs on the efficiency
+# cores, about three times slower.
+caffeinate -i ./build.sh >> build.log 2>&1 || exit 1
 ./package.sh > package.log 2>&1

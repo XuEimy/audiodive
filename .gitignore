@@ -6,6 +6,7 @@ node_modules/
 # Chromium source and build (tens of GB)
 chromium/*
 !chromium/*.sh
+!chromium/*.command
 !chromium/patches/
 !chromium/README.md
 .build/
