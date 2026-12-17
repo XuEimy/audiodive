@@ -24,6 +24,14 @@ else
   log "apply patches"
   git apply ../patches/audiodive.patch
 fi
+# ANGLE is its own repository: compile Metal shaders at runtime (no Metal
+# toolchain needed on the build Mac).
+if git -C third_party/angle apply --reverse --check ../../../patches/angle.patch 2>/dev/null; then
+  log "angle patch already applied"
+else
+  log "apply angle patch"
+  git -C third_party/angle apply ../../../patches/angle.patch
+fi
 mkdir -p "$OUT"
 cat > "$OUT/args.gn" <<'EOF'
 # One-time release build for AudioDive.
