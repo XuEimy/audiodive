@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>audiodive</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' fill='%237c8cff'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Top-center voice bar: always visible, like a system overlay -->
+  <header class="bar" id="bar">
+    <canvas id="barOrb" width="56" height="56" aria-hidden="true"></canvas>
+    <div class="bar-text">
+      <div class="status" id="status">未开始</div>
+      <div class="caption" id="caption">按空格键或点“开始”，直接说话</div>
+    </div>
+    <button class="icon-btn" id="muteBtn" title="静音麦克风（M）" disabled>
+      <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+    </button>
+    <button class="main-btn" id="startBtn">开始</button>
+  </header>
+
+  <main class="home">
+    <section class="hero">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date"></div>
+      <canvas id="orb" width="520" height="520" aria-hidden="true"></canvas>
+      <p class="hint" id="hint">试试说“在 B 站搜一下猫咪视频”，再说“打开第一个”</p>
+    </section>
+
+    <section class="panels">
+      <div class="panel">
+        <h2>对话</h2>
+        <div class="convo" id="convo"></div>
+      </div>
+      <div class="panel">
+        <h2>浏览器动作 <span class="tabs-count" id="tabsCount"></span></h2>
+        <div class="tabs" id="tabs"></div>
+        <ol class="actions" id="actions"></ol>
+      </div>
+    </section>
+
+    <nav class="dock" id="dock" aria-label="常用网站"></nav>
+  </main>
+
+  <footer class="composer">
+    <form id="textForm">
+      <input id="textInput" placeholder="也可以打字告诉它…" autocomplete="off">
+      <select id="voiceSel" title="音色">
+        <option value="zhixia">知夏</option>
+        <option value="yunshu">云舒</option>
+        <option value="xiaoman">小满</option>
+        <option value="wanfeng">晚风</option>
+        <option value="qingyou">青柚</option>
+        <option value="poxiao">破晓</option>
+        <option value="maiya">麦芽</option>
+        <option value="wulong">乌龙</option>
+        <option value="xuesong">雪松</option>
+      </select>
+      <button type="button" class="ghost" id="miniBtn" title="在小窗里运行">小窗</button>
+    </form>
+    <div class="meta" id="meta">Esc 连按两下结束 · M 静音</div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

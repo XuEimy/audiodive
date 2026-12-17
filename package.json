@@ -1,0 +1,13 @@
+{
+  "name": "audiodive",
+  "version": "0.1.0",
+  "private": true,
+  "description": "用声音操作浏览器：千问 Live 4.0 + ego lite",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server/main.mjs --open",
+    "serve": "node server/main.mjs",
+    "test:voice": "node tools/sim-client.mjs .cache/b.pcm .cache/c.pcm --gap 12 --tail 13"
+  }
+}

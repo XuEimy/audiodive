@@ -1,0 +1,36 @@
+#!/bin/bash
+# Turn the Chromium build into AudioDive.app: the built-in OS, the icon, an
+# ad-hoc signature. Output: audiodive/build/AudioDive.app
+#   chromium/package.sh            # after chromium/build.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$PWD"
+SRC_APP="$ROOT/chromium/src/out/Release/AudioDive.app"
+APP="$ROOT/build/AudioDive.app"
+[ -d "$SRC_APP" ] || { echo "no build at $SRC_APP: run chromium/build.sh first"; exit 1; }
+
+mkdir -p build
+rm -rf "$APP"
+# ditto keeps the framework's symlinks and extended attributes.
+ditto "$SRC_APP" "$APP"
+RES="$APP/Contents/Resources"
+
+# The OS itself: the browser loads it as a built-in component.
+rsync -a --delete --exclude '.DS_Store' "$ROOT/browser/extension/" "$RES/audiodive_os/"
+
+# Icon: build app.icns from the AudioDive app icon, and drop the asset-catalog
+# icon name so Finder and the Dock use it.
+ICONSET="$ROOT/.cache/AudioDive.iconset"
+rm -rf "$ICONSET"; mkdir -p "$ICONSET"
+cp "$ROOT"/AudioDive/Assets.xcassets/AppIcon.appiconset/icon_*.png "$ICONSET/"
+iconutil -c icns "$ICONSET" -o "$RES/app.icns"
+/usr/libexec/PlistBuddy -c 'Delete :CFBundleIconName' "$APP/Contents/Info.plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c 'Set :CFBundleIconFile app.icns' "$APP/Contents/Info.plist" 2>/dev/null \
+  || /usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string app.icns' "$APP/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :NSMicrophoneUsageDescription AudioDive 用麦克风听你说话。' "$APP/Contents/Info.plist" 2>/dev/null \
+  || /usr/libexec/PlistBuddy -c 'Add :NSMicrophoneUsageDescription string AudioDive 用麦克风听你说话。' "$APP/Contents/Info.plist"
+
+# Resources changed, so seal the bundle again (ad-hoc: runs on this Mac).
+codesign --force --deep --sign - "$APP" 2>&1 | tail -2
+touch "$APP"
+echo "packaged: $APP ($(du -sh "$APP" | cut -f1))"

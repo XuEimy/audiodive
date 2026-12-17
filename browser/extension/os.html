@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AudioDive</title>
+  <link rel="stylesheet" href="os.css">
+</head>
+<body>
+  <div id="screen">
+    <header id="topbar">
+      <div class="brand"><span class="mark"></span>AudioDive</div>
+      <div id="activeTitle" class="active-title"></div>
+      <div class="top-right">
+        <span id="voicePill" class="pill">语音未开启</span>
+        <span id="clock" class="clock"></span>
+      </div>
+    </header>
+
+    <main id="workspace">
+      <section id="home">
+        <div id="bigClock" class="big-clock"></div>
+        <div id="bigDate" class="big-date"></div>
+        <div class="hint">按 <kbd>⌥</kbd> <kbd>Space</kbd>，直接说你想做的事</div>
+        <div id="suggestions" class="suggestions"></div>
+      </section>
+    </main>
+
+    <nav id="dock">
+      <div id="apps" class="apps"></div>
+      <div class="sep"></div>
+      <div id="running" class="apps running"></div>
+    </nav>
+  </div>
+
+  <aside id="assistant">
+    <div class="a-head">
+      <button id="orbBtn" class="orb" title="开始/结束语音（⌥Space）"><canvas id="orb" width="240" height="240"></canvas></button>
+      <div id="status" class="status">未开始</div>
+      <div id="caption" class="caption"></div>
+      <div id="runningAction" class="running-action"></div>
+      <div class="a-buttons">
+        <button id="muteBtn" class="round" title="静音（M）" disabled>静音</button>
+        <button id="startBtn" class="round primary">开始</button>
+        <button id="settingsBtn" class="round" title="设置">设置</button>
+      </div>
+    </div>
+    <div id="banner" class="banner" hidden></div>
+    <nav class="seg">
+      <button data-view="chat" class="on">对话</button>
+      <button data-view="actions">操作 <span id="actionCount"></span></button>
+    </nav>
+    <div class="a-lists">
+      <ol id="chat" class="list chat"></ol>
+      <ol id="actions" class="list actions" hidden></ol>
+      <div id="empty" class="empty">说的话和做过的操作会显示在这里</div>
+    </div>
+    <form id="textForm">
+      <input id="textInput" placeholder="也可以打字…" autocomplete="off">
+    </form>
+  </aside>
+
+  <section id="settings" class="sheet" hidden>
+    <div class="sheet-card">
+      <h3>设置</h3>
+      <label>API Key<input id="sApiKey" type="password" placeholder="sk-…" autocomplete="off"></label>
+      <label>WorkspaceId<input id="sWorkspace" placeholder="llm-…" autocomplete="off"></label>
+      <label>地域<select id="sRegion"><option value="cn-beijing">华北2（北京）</option></select></label>
+      <label>声音<select id="sVoice"></select></label>
+      <label>后台模型<input id="sAgentModel" placeholder="qwen3.8-flash"></label>
+      <p class="hint-small">Key 只存在这台电脑上，只发给阿里云百炼。</p>
+      <div class="sheet-buttons">
+        <button id="sCancel" type="button">取消</button>
+        <button id="sSave" type="button" class="primary">保存</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="os.js"></script>
+</body>
+</html>

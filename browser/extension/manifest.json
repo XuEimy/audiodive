@@ -1,0 +1,69 @@
+{
+  "manifest_version": 3,
+  "name": "AudioDive",
+  "version": "0.4.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoUDPli2A6dxNMoiBnNjSR3t8JXsp3lWcZq50CVW6eLtSW2i1JOzN3QR6zPURjEhE4fYlQuks+RZBn6KmBMRs7K/GYsuJZHj4ewoM4VJJ0jaJTH0KVmwKGUrXGbLvlw9dJFeFx7jBe3t6XLcYPXtW4PhFoPGV/1rjL7puofVckus/jPsxZaEx2GZIb9wp/LQEIvzd0oJt56DTFg7FV+PP222jaIyvksZNpsmRMstebkRaGqp4X34a42tDeMzChMsCpyJoBXOZ9yQ4C1jSV8FDEQPLK2epyjZyjBYQeHkmVQHOCt9J1X7EilwbTREcHnLqKkQZnzOxmNDr2IlOPKAvXwIDAQAB",
+  "description": "AudioDive OS：用声音操作的系统",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "debugger",
+    "webNavigation",
+    "storage",
+    "favicon",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "AudioDive OS（⌥Space 开始/结束语音）",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "agent.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "frame-main.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ],
+  "commands": {
+    "toggle-voice": {
+      "suggested_key": {
+        "default": "Alt+Space",
+        "mac": "Alt+Space"
+      },
+      "description": "开始/结束语音"
+    }
+  }
+}

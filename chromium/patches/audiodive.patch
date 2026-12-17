@@ -1,0 +1,192 @@
+diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
+index 2a95c14be1..c4cfeecf37 100644
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -1246,6 +1246,22 @@ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
+ 
+ #if !defined(BUILDING_CHROME_RENDERER)
+   const bool is_browser = !command_line.HasSwitch(switches::kProcessType);
++
++  // AudioDive: the browser is the AudioDive OS. The built-in OS component
++  // opens its own full-screen window, so skip the default tabbed window; it
++  // drives pages with chrome.debugger, so skip the "is debugging" infobar.
++  if (is_browser) {
++    base::CommandLine* audiodive_cl = base::CommandLine::ForCurrentProcess();
++    audiodive_cl->AppendSwitch("silent-debugger-extension-api");
++    if (!audiodive_cl->HasSwitch("autoplay-policy")) {
++      audiodive_cl->AppendSwitchASCII("autoplay-policy",
++                                      "no-user-gesture-required");
++    }
++    if (audiodive_cl->GetArgs().empty() &&
++        !audiodive_cl->HasSwitch("audiodive-browser-window")) {
++      audiodive_cl->AppendSwitch(switches::kNoStartupWindow);
++    }
++  }
+ #if BUILDFLAG(IS_WIN)
+   if (is_browser) {
+     CHECK(!command_line.HasSwitch(switches::kChildModuleVersion));
+diff --git a/chrome/app/theme/chromium/BRANDING b/chrome/app/theme/chromium/BRANDING
+index f8363d5b29..1ae5197041 100644
+--- a/chrome/app/theme/chromium/BRANDING
++++ b/chrome/app/theme/chromium/BRANDING
+@@ -1,10 +1,10 @@
+-COMPANY_FULLNAME=The Chromium Authors
+-COMPANY_SHORTNAME=The Chromium Authors
+-PRODUCT_FULLNAME=Chromium
+-PRODUCT_SHORTNAME=Chromium
+-PRODUCT_INSTALLER_FULLNAME=Chromium Installer
+-PRODUCT_INSTALLER_SHORTNAME=Chromium Installer
+-COPYRIGHT=Copyright @LASTCHANGE_YEAR@ The Chromium Authors. All rights reserved.
+-MAC_BUNDLE_ID=org.chromium.Chromium
+-MAC_CREATOR_CODE=Cr24
++COMPANY_FULLNAME=AudioDive
++COMPANY_SHORTNAME=AudioDive
++PRODUCT_FULLNAME=AudioDive
++PRODUCT_SHORTNAME=AudioDive
++PRODUCT_INSTALLER_FULLNAME=AudioDive Installer
++PRODUCT_INSTALLER_SHORTNAME=AudioDive Installer
++COPYRIGHT=Copyright @LASTCHANGE_YEAR@ AudioDive. Based on Chromium, Copyright The Chromium Authors.
++MAC_BUNDLE_ID=app.audiodive.AudioDive
++MAC_CREATOR_CODE=Adiv
+ MAC_TEAM_ID=
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+index 2437a87460..5b727cf69b 100644
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -2206,6 +2206,12 @@ bool ChromeContentBrowserClient::
+     return true;
+   }
+ 
++  // AudioDive: pages in AudioDive OS windows are browsed first-party.
++  if (top_frame_origin.scheme() == "chrome-extension" &&
++      top_frame_origin.host() == "cojdcogigbdblakjjnedeefhepbneami") {
++    return true;
++  }
++
+ #if !BUILDFLAG(IS_ANDROID)
+   // TODO(crbug.com/483614998): Granting Lens side panel is a temporary
+   // exception to use SameSite cookies while it migrates to a <webview>
+diff --git a/chrome/browser/extensions/api/tabs/windows_api.cc b/chrome/browser/extensions/api/tabs/windows_api.cc
+index 06739fb174..a96113c660 100644
+--- a/chrome/browser/extensions/api/tabs/windows_api.cc
++++ b/chrome/browser/extensions/api/tabs/windows_api.cc
+@@ -690,7 +690,9 @@ ExtensionFunction::ResponseAction WindowsCreateFunction::Run() {
+     create_params.app_name =
+         web_app::GenerateApplicationNameFromAppId(extension_id);
+ #endif
+-    create_params.is_trusted_source = false;
++    // AudioDive: the OS shell's own window is trusted (no location bar).
++    create_params.is_trusted_source =
++        extension_id == "cojdcogigbdblakjjnedeefhepbneami";
+     initialized_type = true;
+   }
+   create_params.initial_bounds = window_bounds;
+diff --git a/chrome/browser/extensions/component_loader.cc b/chrome/browser/extensions/component_loader.cc
+index e88059b861..fac9c19d90 100644
+--- a/chrome/browser/extensions/component_loader.cc
++++ b/chrome/browser/extensions/component_loader.cc
+@@ -25,6 +25,9 @@
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "build/chromeos_buildflags.h"
++#if BUILDFLAG(IS_MAC)
++#include "base/apple/bundle_locations.h"
++#endif
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/extensions/component_extensions_allowlist/allowlist.h"
+ #include "chrome/browser/extensions/component_loader_factory.h"
+@@ -393,6 +396,22 @@ ExtensionId ComponentLoader::Add(base::DictValue parsed_manifest,
+   return added_info.extension_id;
+ }
+ 
++void ComponentLoader::AddAudioDiveOS() {
++  const base::CommandLine* command_line =
++      base::CommandLine::ForCurrentProcess();
++  base::FilePath dir = command_line->GetSwitchValuePath("audiodive-os-dir");
++#if BUILDFLAG(IS_MAC)
++  if (dir.empty()) {
++    dir = base::apple::OuterBundlePath().Append("Contents/Resources/audiodive_os");
++  }
++#endif
++  if (dir.empty() || !base::PathExists(dir.Append(kManifestFilename))) {
++    LOG(ERROR) << "AudioDive OS not found at '" << dir.value() << "'";
++    return;
++  }
++  AddOrReplace(dir);
++}
++
+ ExtensionId ComponentLoader::AddOrReplace(const base::FilePath& path) {
+   base::FilePath absolute_path = base::MakeAbsoluteFilePath(path);
+   std::string error;
+@@ -784,6 +803,10 @@ void ComponentLoader::AddDefaultComponentExtensionsWithBackgroundPages(
+     return;
+   }
+ 
++  if (!skip_session_components) {
++    AddAudioDiveOS();
++  }
++
+   if (!skip_session_components) {
+ #if BUILDFLAG(IS_CHROMEOS)
+     Add(IDR_ECHO_MANIFEST,
+diff --git a/chrome/browser/extensions/component_loader.h b/chrome/browser/extensions/component_loader.h
+index 448883bbdb..b6600ec4d5 100644
+--- a/chrome/browser/extensions/component_loader.h
++++ b/chrome/browser/extensions/component_loader.h
+@@ -249,6 +249,11 @@ class ComponentLoader : public KeyedService {
+                                  const std::string& description_string);
+   void AddWebStoreApp();
+ 
++  // AudioDive: the OS shell (desktop, windows, voice assistant). Loaded from
++  // --audiodive-os-dir when given (development), otherwise from
++  // AudioDive.app/Contents/Resources/audiodive_os.
++  void AddAudioDiveOS();
++
+ #if BUILDFLAG(IS_CHROMEOS)
+   void AddChromeApp();
+   void AddFileManagerExtension();
+diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/browser/net/profile_network_context_service.cc
+index 31b1f2b2b0..3b9d5920f5 100644
+--- a/chrome/browser/net/profile_network_context_service.cc
++++ b/chrome/browser/net/profile_network_context_service.cc
+@@ -1116,6 +1116,12 @@ ProfileNetworkContextService::CreateCookieManagerParams(
+   // (chrome://new-tab-page), etc.
+   out->secure_origin_cookies_allowed_schemes.push_back(
+       content::kChromeUIScheme);
++  // AudioDive: pages in AudioDive OS windows (frames of the OS shell) keep
++  // their SameSite cookies. An empty list means every secure site.
++  out->secure_origin_cookies_allowed_origins.insert_or_assign(
++      url::Origin::Create(
++          GURL("chrome-extension://cojdcogigbdblakjjnedeefhepbneami")),
++      std::vector<net::SchemefulSite>());
+ #if !BUILDFLAG(IS_ANDROID)
+   // TODO(crbug.com/483614998): Granting Lens side panel is a temporary
+   // exception to use SameSite cookies while it migrates to a <webview>
+diff --git a/chrome/common/chrome_paths_mac.mm b/chrome/common/chrome_paths_mac.mm
+index 6829c9cb92..3a135dd090 100644
+--- a/chrome/common/chrome_paths_mac.mm
++++ b/chrome/common/chrome_paths_mac.mm
+@@ -37,7 +37,7 @@
+ #elif BUILDFLAG(GOOGLE_CHROME_BRANDING)
+       product_dir_name = "Google/Chrome";
+ #else
+-      product_dir_name = "Chromium";
++      product_dir_name = "AudioDive";  // AudioDive: own profile directory.
+ #endif
+     }
+ 
+diff --git a/services/network/cookie_settings.cc b/services/network/cookie_settings.cc
+index 96a402b8ab..88bf8bec38 100644
+--- a/services/network/cookie_settings.cc
++++ b/services/network/cookie_settings.cc
+@@ -318,6 +318,10 @@ bool CookieSettings::HasSecureOriginException(
+   if (it == secure_origin_cookies_allowed_origins_.end()) {
+     return false;
+   }
++  // AudioDive: an empty list allows every secure site.
++  if (it->second.empty()) {
++    return true;
++  }
+   net::SchemefulSite url_site(url);
+   return std::ranges::contains(it->second, url_site);
+ }

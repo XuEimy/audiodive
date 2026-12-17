@@ -1,0 +1,18 @@
+.env.local
+.cache/
+node_modules/
+.DS_Store
+
+# Chromium source and build (tens of GB)
+chromium/*
+!chromium/*.sh
+!chromium/patches/
+!chromium/README.md
+.build/
+build/
+DerivedData/
+xcuserdata/
+vendor/
+
+# private key that fixes the built-in OS extension id
+*.pem
