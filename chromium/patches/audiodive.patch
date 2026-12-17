@@ -190,3 +190,20 @@ index 96a402b8ab..88bf8bec38 100644
    net::SchemefulSite url_site(url);
    return std::ranges::contains(it->second, url_site);
  }
+diff --git a/tools/typescript/ts_library.py b/tools/typescript/ts_library.py
+index f357d34197..82797e0b44 100644
+--- a/tools/typescript/ts_library.py
++++ b/tools/typescript/ts_library.py
+@@ -343,6 +343,12 @@ def main(argv):
+ 
+   files_list = out.split('\n')
+   definitions_files = list(filter(lambda f: f.endswith('.d.ts'), files_list))
++  # AudioDive: ignore the placeholder audiodive/chromium/node_modules/@types
++  # (it only stops TypeScript from finding ~/node_modules/@types).
++  definitions_files = [
++      f for f in definitions_files
++      if '/chromium/node_modules/@types/' not in f.replace('\\', '/')
++  ]
+   definitions = args.definitions if args.definitions is not None else []
+   list_valid, error_msg = validateDefinitionDeps(
+     definitions_files, target_path, args.gen_dir, args.root_gen_dir, definitions

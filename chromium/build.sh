@@ -10,6 +10,12 @@ OUT=out/Release
 
 log() { echo "[$(date '+%H:%M:%S')] $* (free: $(df -h / | awk 'NR==2{print $4}'))"; }
 
+# TypeScript looks for @types up the whole disk and would pick up an unrelated
+# ~/node_modules/@types/estree; this placeholder stops the search here.
+mkdir -p node_modules/@types/estree
+echo 'export type Node = any;  // AudioDive placeholder, see build.sh' > node_modules/@types/estree/index.d.ts
+echo '{"name":"@types/estree","version":"0.0.0-audiodive","types":"index.d.ts"}' > node_modules/@types/estree/package.json
+
 cd src
 # AudioDive's changes to Chromium (no-op when already applied).
 if git apply --reverse --check ../patches/audiodive.patch 2>/dev/null; then
