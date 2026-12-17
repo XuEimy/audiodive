@@ -34,3 +34,12 @@ iconutil -c icns "$ICONSET" -o "$RES/app.icns"
 codesign --force --deep --sign - "$APP" 2>&1 | tail -2
 touch "$APP"
 echo "packaged: $APP ($(du -sh "$APP" | cut -f1))"
+
+# A copy where it's easy to find: ~/Desktop/AudioDive 产物/应用
+OUT_DIR="$HOME/Desktop/AudioDive 产物/应用"
+if [ -d "$(dirname "$OUT_DIR")" ]; then
+  mkdir -p "$OUT_DIR"
+  rm -rf "$OUT_DIR/AudioDive.app"
+  ditto "$APP" "$OUT_DIR/AudioDive.app"
+  echo "copied to: $OUT_DIR/AudioDive.app"
+fi
