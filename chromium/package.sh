@@ -17,6 +17,16 @@ RES="$APP/Contents/Resources"
 
 # The OS itself: the browser loads it as a built-in component.
 rsync -a --delete --exclude '.DS_Store' "$ROOT/browser/extension/" "$RES/audiodive_os/"
+# The browser keeps running the service worker it cached until the version
+# changes: stamp every package with its own version (x.y.<day>.<minute>).
+python3 - "$RES/audiodive_os/manifest.json" <<'PY'
+import json, sys, time
+p = sys.argv[1]; m = json.load(open(p, encoding='utf-8'))
+t = time.localtime()
+m['version'] = '.'.join(m['version'].split('.')[:2] + [str((t.tm_year - 2026) * 366 + t.tm_yday), str(t.tm_hour * 60 + t.tm_min)])
+json.dump(m, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+print('OS version', m['version'])
+PY
 
 # Icon: build app.icns from the AudioDive app icon, and drop the asset-catalog
 # icon name so Finder and the Dock use it.
@@ -39,6 +49,10 @@ echo "packaged: $APP ($(du -sh "$APP" | cut -f1))"
 OUT_DIR="$HOME/Desktop/AudioDive 产物/应用"
 if [ -d "$(dirname "$OUT_DIR")" ]; then
   mkdir -p "$OUT_DIR"
+  if pgrep -f "$OUT_DIR/AudioDive.app/Contents/MacOS/AudioDive" >/dev/null; then
+    echo "AudioDive is running from $OUT_DIR: quit it, then run chromium/package.sh again to update that copy"
+    exit 1
+  fi
   rm -rf "$OUT_DIR/AudioDive.app"
   ditto "$APP" "$OUT_DIR/AudioDive.app"
   echo "copied to: $OUT_DIR/AudioDive.app"

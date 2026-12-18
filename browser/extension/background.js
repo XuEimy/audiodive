@@ -14,12 +14,18 @@ export function openOS({ state = 'fullscreen' } = {}) {
   // being taken over): open one OS window only.
   opening ||= (async () => {
     const t = await osTab();
-    if (t) {
-      await chrome.windows.update(t.windowId, { focused: true });
-      return t.windowId;
+    const id = t ? t.windowId : (await chrome.windows.create({ url: OS_URL, type: 'popup', state, focused: true })).id;
+    if (t) await chrome.windows.update(id, { focused: true });
+    // The window can come back from the last session as an ordinary window,
+    // and macOS can drop the full-screen state of a window made while the app
+    // is still starting up: for the first few seconds, ask again if it lapses.
+    for (let i = 0; i < 6 && state === 'fullscreen'; i++) {
+      const now = await chrome.windows.get(id).catch(() => null);
+      if (!now) break;
+      if (now.state !== 'fullscreen') await chrome.windows.update(id, { state: 'fullscreen', focused: true }).catch(() => {});
+      await new Promise(r => setTimeout(r, 500));
     }
-    const w = await chrome.windows.create({ url: OS_URL, type: 'popup', state, focused: true });
-    return w.id;
+    return id;
   })().finally(() => { opening = null; });
   return opening;
 }
